@@ -8,7 +8,7 @@ For GitHub Packages, route the `@yamb` scope to `https://npm.pkg.github.com` and
 
 ## Quick start
 
-Requires Node.js 26.13 or later, `yamb` 1.1.0 or later and an existing MongoDB 9 database with a `posts` collection and the [required indexes](#configuration-and-indexes).
+Requires Node.js 26.13 or later, `yamb` 1.2.0 or later and an existing MongoDB 9 database with a `posts` collection and the [required indexes](#configuration-and-indexes).
 
 ```bash
 pnpm add yamb yamb-storage-mongo
@@ -80,9 +80,9 @@ Updates replace the complete document. A missing update target fails, and the un
 
 Core stores a version string in the top-level `version` field. When core supplies an expected version, `replaceOne`, `deleteOne` and the fence `updateOne` filter on `{ _id, version }`, so the comparison and the write are one atomic operation; `null` matches a document without `version`. A filter that matches nothing is followed by an `_id` lookup that reports `YAMB_POST_CONFLICT` for an existing document and `YAMB_POST_NOT_FOUND` otherwise.
 
-A query accepts `status`, `uri`, `tags`, `before`, `after`, `options` and core’s internal `cursor`; any other key fails with `YAMB_QUERY_VALIDATION`. `status` and `uri` are nonempty strings matched exactly. `tags` holds up to 50 tags that must all match. `before` and `after` accept an instant or an ISO string and compare as fixed-precision UTC strings.
+A query accepts `status`, `uri`, `tags`, `any`, `ids`, `before`, `after`, `options` and core’s internal `cursor`; any other key fails with `YAMB_QUERY_VALIDATION`. `status` and `uri` are nonempty strings matched exactly. `tags` holds up to 50 tags that must all match, and `any` up to 50 tags of which at least one must match. `ids` holds up to 50 IDs; one that is not an ObjectId string matches nothing. `before` and `after` accept an instant or an ISO string and compare as fixed-precision UTC strings.
 
-MongoDB executes queries with typed option comparisons. Missing option fields match defaults supplied by core on open. Arrays never match a scalar option filter. Each option filter is a field predicate on `options.<name>`, so an application index such as `{ status: 1, 'options.homepage': 1, publishedAt: -1, uri: -1 }` can serve it. `find(id)` looks up a post by ID and `fetch(uri)` looks it up by current URI. Core refreshes its lookup maps from the `[id, uri]` pairs yielded by `entries()`.
+MongoDB executes queries with typed option comparisons. Missing option fields match defaults supplied by core on open. Arrays never match a scalar option filter. Each option filter is a field predicate on `options.<name>`, so an application index such as `{ status: 1, 'options.homepage': 1, publishedAt: -1, uri: -1 }` can serve it. `find(id)` looks up a post by ID and `fetch(uri)` looks it up by current URI. `select()` projects only the requested fields. Core refreshes its lookup maps from the `[id, uri]` pairs yielded by `entries()`.
 
 ### Ownership and lifecycle
 
