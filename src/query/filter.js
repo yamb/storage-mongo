@@ -1,7 +1,25 @@
 import { QueryValidationError } from '#core/errors';
-import { encodeInstant, InstantSchema, OptionFilterSchema, TagsSchema } from '#core/schemas';
+import {
+  encodeInstant,
+  InstantSchema,
+  OptionFilterSchema,
+  QuerySchema,
+  TagsSchema
+} from '#core/schemas';
 
-const fields = new Set(['status', 'tags', 'uri', 'before', 'after', 'options', 'cursor']);
+import { objectId } from '../storage/internal.js';
+
+const fields = new Set([
+  'status',
+  'tags',
+  'any',
+  'ids',
+  'uri',
+  'before',
+  'after',
+  'options',
+  'cursor'
+]);
 
 function invalid(field, message) {
   return new QueryValidationError(`query.${field} ${message}`, { details: { field } });
@@ -13,6 +31,16 @@ function text(field, value) {
   }
 
   return value;
+}
+
+function tags(field, value) {
+  const result = TagsSchema.safeParse(value);
+
+  if (!result.success) {
+    throw invalid(field, 'must be an array of up to 50 strings of 1 to 64 UTF-16 units');
+  }
+
+  return result.data;
 }
 
 function instant(field, value) {
@@ -74,15 +102,25 @@ export function buildMongoFilter(query, descending = true, defaults = {}) {
   }
 
   if (query.tags !== undefined) {
-    const result = TagsSchema.safeParse(query.tags);
+    const all = tags('tags', query.tags);
+
+    if (all.length > 0) {
+      filter.tags = { $all: all };
+    }
+  }
+
+  if (query.any !== undefined) {
+    filter.tags = { ...filter.tags, $in: tags('any', query.any) };
+  }
+
+  if (query.ids !== undefined) {
+    const result = QuerySchema.shape.ids.safeParse(query.ids);
 
     if (!result.success) {
-      throw invalid('tags', 'must be an array of up to 50 strings of 1 to 64 UTF-16 units');
+      throw invalid('ids', 'must be an array of up to 50 post IDs');
     }
 
-    if (result.data.length > 0) {
-      filter.tags = { $all: result.data };
-    }
+    filter._id = { $in: result.data.map(objectId).filter(Boolean) };
   }
 
   if (query.uri !== undefined) {
