@@ -42,12 +42,12 @@
     "test:watch": "node --test --watch --test-concurrency=1 'test/**/*.test.js'"
   },
   "dependencies": {
-    "mongodb": "7.9.1",
+    "mongodb": "7.10.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "yamb": "1.2.0"
   },
   "peerDependencies": {
